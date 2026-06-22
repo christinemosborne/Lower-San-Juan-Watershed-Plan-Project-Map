@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lower San Juan Watershed — Water Quality Projects</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f4f6f8;
+    color: #1a2332;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Header ── */
+  header {
+    background: #0d3349;
+    color: #fff;
+    padding: 0 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 56px;
+    flex-shrink: 0;
+    z-index: 1000;
+  }
+  .header-left { display: flex; align-items: center; gap: 0.75rem; }
+  .header-logo {
+    width: 32px; height: 32px;
+    background: #1a9e75;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  header h1 {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    line-height: 1.3;
+  }
+  header p {
+    font-size: 11px;
+    color: #8ab0c8;
+    margin-top: 1px;
+  }
+  .header-badge {
+    font-size: 11px;
+    background: rgba(255,255,255,0.1);
+    color: #8ab0c8;
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 4px;
+    padding: 3px 8px;
+    white-space: nowrap;
+  }
+
+  /* ── Main layout ── */
+  .app-body {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 300px;
+    flex-shrink: 0;
+    background: #fff;
+    border-right: 1px solid #dde3ea;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 500;
+  }
+
+  .sidebar-section {
+    padding: 1rem 1.1rem 0.75rem;
+    border-bottom: 1px solid #eef1f4;
+  }
+  .sidebar-section:last-child { border-bottom: none; }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #6b7c93;
+    margin-bottom: 0.6rem;
+  }
+
+  /* Layer toggles */
+  .layer-group { margin-bottom: 0.5rem; }
+  .layer-group-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: #3a4a5c;
+    margin-bottom: 0.35rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.1s;
+    margin-bottom: 2px;
+  }
+  .toggle-row:hover { background: #f5f7fa; }
+  .toggle-left { display: flex; align-items: center; gap: 8px; }
+
+  .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .toggle-label { font-size: 12.5px; color: #2d3d4f; }
+  .toggle-sub { font-size: 11px; color: #8a9ab0; }
+
+  /* Custom toggle switch */
+  .toggle-switch {
+    position: relative;
+    width: 32px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+  .toggle-switch input { opacity: 0; width: 0; height: 0; }
+  .slider-rail {
+    position: absolute;
+    inset: 0;
+    background: #d0d8e4;
+    border-radius: 18px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .slider-rail::before {
+    content: '';
+    position: absolute;
+    width: 12px; height: 12px;
+    left: 3px; top: 3px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform 0.2s;
+  }
+  .toggle-switch input:checked + .slider-rail { background: var(--layer-color, #1a9e75); }
+  .toggle-switch input:checked + .slider-rail::before { transform: translateX(14px); }
+
+  /* Filter */
+  .filter-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .filter-chip {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1.5px solid #dde3ea;
+    background: #fff;
+    color: #4a5a6e;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-weight: 500;
+  }
+  .filter-chip.active {
+    background: #0d3349;
+    border-color: #0d3349;
+    color: #fff;
+  }
+
+  /* Project list */
+  .project-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0.5rem 0.75rem;
+  }
+  .project-item {
+    padding: 0.6rem 0.75rem;
+    border-radius: 8px;
+    border: 1px solid #eef1f4;
+    margin-bottom: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: #fff;
+  }
+  .project-item:hover { border-color: #1a9e75; background: #f8fdfb; }
+  .project-item.active { border-color: #0d3349; background: #f0f6fb; }
+
+  .project-item-name {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #1a2332;
+    line-height: 1.35;
+    margin-bottom: 4px;
+  }
+  .project-item-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .type-pill {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 4px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .status-pill {
+    font-size: 10px;
+    color: #6b7c93;
+    background: #f0f3f7;
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+  .year-label { font-size: 10px; color: #8a9ab0; }
+
+  .empty-state {
+    text-align: center;
+    padding: 2rem 1rem;
+    color: #8a9ab0;
+    font-size: 12.5px;
+  }
+
+  /* ── Map ── */
+  #map {
+    flex: 1;
+    background: #e8ecf0;
+  }
+
+  /* ── Detail panel (slide-in) ── */
+  .detail-panel {
+    position: absolute;
+    top: 56px;
+    right: 0;
+    width: 340px;
+    height: calc(100vh - 56px);
+    background: #fff;
+    border-left: 1px solid #dde3ea;
+    z-index: 800;
+    transform: translateX(100%);
+    transition: transform 0.25s ease;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .detail-panel.open { transform: translateX(0); }
+
+  .detail-header {
+    padding: 1.1rem 1.25rem 0.9rem;
+    border-bottom: 1px solid #eef1f4;
+    position: sticky;
+    top: 0;
+    background: #fff;
+    z-index: 1;
+  }
+  .detail-close {
+    float: right;
+    background: none;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    color: #6b7c93;
+    line-height: 1;
+    margin-top: -2px;
+  }
+  .detail-type-pill {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+  .detail-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1a2332;
+    line-height: 1.4;
+    clear: both;
+  }
+
+  .detail-body { padding: 1rem 1.25rem; flex: 1; }
+
+  .detail-stat-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 1rem;
+  }
+  .detail-stat {
+    background: #f5f7fa;
+    border-radius: 8px;
+    padding: 0.6rem 0.75rem;
+  }
+  .detail-stat-label { font-size: 10px; color: #8a9ab0; text-transform: uppercase; letter-spacing: 0.06em; }
+  .detail-stat-value { font-size: 13px; font-weight: 600; color: #1a2332; margin-top: 2px; }
+
+  .detail-field { margin-bottom: 0.85rem; }
+  .detail-field-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #6b7c93;
+    margin-bottom: 3px;
+  }
+  .detail-field-value { font-size: 13px; color: #2d3d4f; line-height: 1.55; }
+
+  /* Leaflet popup override */
+  .leaflet-popup-content-wrapper {
+    border-radius: 10px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    padding: 0;
+    overflow: hidden;
+  }
+  .leaflet-popup-content { margin: 0; width: auto !important; }
+  .leaflet-popup-tip-container { display: none; }
+
+  .map-popup {
+    padding: 0.9rem 1rem;
+    min-width: 220px;
+    max-width: 280px;
+  }
+  .map-popup-type {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+  }
+  .map-popup-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1a2332;
+    line-height: 1.35;
+    margin-bottom: 6px;
+  }
+  .map-popup-desc {
+    font-size: 11.5px;
+    color: #4a5a6e;
+    line-height: 1.5;
+    margin-bottom: 10px;
+  }
+  .map-popup-btn {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #0d3349;
+    background: #eef4fa;
+    border: none;
+    border-radius: 6px;
+    padding: 5px 12px;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .map-popup-btn:hover { background: #dbeaf8; }
+
+  /* Legend */
+  .map-legend {
+    position: absolute;
+    bottom: 28px;
+    left: 310px;
+    background: rgba(255,255,255,0.96);
+    border: 1px solid #dde3ea;
+    border-radius: 8px;
+    padding: 0.7rem 0.9rem;
+    z-index: 600;
+    font-size: 11px;
+    min-width: 180px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  .legend-title {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #6b7c93;
+    margin-bottom: 8px;
+  }
+  .legend-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 5px;
+    color: #2d3d4f;
+  }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .legend-swatch { width: 14px; height: 10px; border-radius: 2px; flex-shrink: 0; opacity: 0.6; border: 1px solid rgba(0,0,0,0.1); }
+  .legend-divider { border: none; border-top: 1px solid #eef1f4; margin: 6px 0; }
+
+  /* Stats bar */
+  .stats-bar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0 1.1rem;
+    height: 36px;
+    background: #f5f7fa;
+    border-bottom: 1px solid #eef1f4;
+    flex-shrink: 0;
+  }
+  .stat-item { display: flex; align-items: center; gap: 5px; font-size: 11.5px; }
+  .stat-num { font-weight: 700; color: #1a2332; }
+  .stat-lbl { color: #8a9ab0; }
+  .stat-sep { color: #d0d8e4; }
+
+  /* Responsive */
+  @media (max-width: 700px) {
+    .sidebar { width: 100%; position: absolute; bottom: 0; left: 0; height: 45vh; z-index: 700; border-right: none; border-top: 1px solid #dde3ea; }
+    #map { height: 55vh; }
+    .detail-panel { width: 100%; }
+    .map-legend { left: 8px; bottom: 46vh; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="header-logo">💧</div>
+    <div>
+      <h1>Lower San Juan Watershed</h1>
+      <p>Water Quality Project Tracker — Utah Division of Water Quality</p>
+    </div>
+  </div>
+  <div class="header-badge">Public Map</div>
+</header>
+
+<div class="app-body" style="position:relative;">
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <!-- Stats -->
+    <div class="stats-bar">
+      <div class="stat-item"><span class="stat-num" id="stat-total">0</span><span class="stat-lbl">projects</span></div>
+      <div class="stat-sep">·</div>
+      <div class="stat-item"><span class="stat-num" id="stat-complete">0</span><span class="stat-lbl">complete</span></div>
+      <div class="stat-sep">·</div>
+      <div class="stat-item"><span class="stat-num" id="stat-ongoing">0</span><span class="stat-lbl">ongoing</span></div>
+    </div>
+
+    <!-- Layers -->
+    <div class="sidebar-section">
+      <div class="section-label">Map Layers</div>
+
+      <div class="layer-group">
+        <div class="layer-group-title">Project points</div>
+        <div class="toggle-row">
+          <div class="toggle-left">
+            <span class="dot" style="background:#c0392b;"></span>
+            <div><div class="toggle-label">Erosion</div></div>
+          </div>
+          <label class="toggle-switch" style="--layer-color:#c0392b">
+            <input type="checkbox" id="toggle-pts-erosion" checked onchange="toggleLayer('pts','erosion',this.checked)">
+            <span class="slider-rail"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-left">
+            <span class="dot" style="background:#8e44ad;"></span>
+            <div><div class="toggle-label">Bacteriological</div></div>
+          </div>
+          <label class="toggle-switch" style="--layer-color:#8e44ad">
+            <input type="checkbox" id="toggle-pts-bacteriological" checked onchange="toggleLayer('pts','bacteriological',this.checked)">
+            <span class="slider-rail"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-left">
+            <span class="dot" style="background:#d35400;"></span>
+            <div><div class="toggle-label">Heavy metals &amp; radiological</div></div>
+          </div>
+          <label class="toggle-switch" style="--layer-color:#d35400">
+            <input type="checkbox" id="toggle-pts-heavy_metals" checked onchange="toggleLayer('pts','heavy_metals',this.checked); toggleLayer('pts','radiological',this.checked)">
+            <span class="slider-rail"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-left">
+            <span class="dot" style="background:#1a7a4a;"></span>
+            <div><div class="toggle-label">Habitat restoration</div></div>
+          </div>
+          <label class="toggle-switch" style="--layer-color:#1a7a4a">
+            <input type="checkbox" id="toggle-pts-habitat" checked onchange="toggleLayer('pts','habitat',this.checked)">
+            <span class="slider-rail"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="layer-group" style="margin-top:0.5rem;">
+        <div class="layer-group-title">Priority areas</div>
+        <div class="toggle-row">
+          <div class="toggle-left">
+            <span class="dot" style="background:#e74c3c; border-radius:2px;"></span>
+            <div><div class="toggle-label">Erosion priority zones</div></div>
+          </div>
+          <label class="toggle-switch" style="--layer-color:#e74c3c">
+            <input type="checkbox" id="toggle-poly-erosion" checked onchange="toggleLayer('poly','erosion',this.checked)">
+            <span class="slider-rail"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-left">
+            <span class="dot" style="background:#9b59b6; border-radius:2px;"></span>
+            <div><div class="toggle-label">Bacteria priority zones</div></div>
+          </div>
+          <label class="toggle-switch" style="--layer-color:#9b59b6">
+            <input type="checkbox" id="toggle-poly-bacteriological" checked onchange="toggleLayer('poly','bacteriological',this.checked)">
+            <span class="slider-rail"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-left">
+            <span class="dot" style="background:#e67e22; border-radius:2px;"></span>
+            <div><div class="toggle-label">Metals/Radiological zones</div></div>
+          </div>
+          <label class="toggle-switch" style="--layer-color:#e67e22">
+            <input type="checkbox" id="toggle-poly-heavy_metals" checked onchange="toggleLayer('poly','heavy_metals',this.checked); toggleLayer('poly','radiological',this.checked)">
+            <span class="slider-rail"></span>
+          </label>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-left">
+            <span class="dot" style="background:#27ae60; border-radius:2px;"></span>
+            <div><div class="toggle-label">Habitat priority zones</div></div>
+          </div>
+          <label class="toggle-switch" style="--layer-color:#27ae60">
+            <input type="checkbox" id="toggle-poly-habitat" checked onchange="toggleLayer('poly','habitat',this.checked)">
+            <span class="slider-rail"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Status filter -->
+    <div class="sidebar-section">
+      <div class="section-label">Filter by status</div>
+      <div class="filter-row">
+        <div class="filter-chip active" data-filter="all" onclick="setFilter('all')">All</div>
+        <div class="filter-chip" data-filter="complete" onclick="setFilter('complete')">Complete</div>
+        <div class="filter-chip" data-filter="ongoing" onclick="setFilter('ongoing')">Ongoing</div>
+        <div class="filter-chip" data-filter="planned" onclick="setFilter('planned')">Planned</div>
+      </div>
+    </div>
+
+    <!-- Project list -->
+    <div class="project-list" id="project-list"></div>
+  </div>
+
+  <!-- Map -->
+  <div id="map"></div>
+
+  <!-- Legend -->
+  <div class="map-legend" id="map-legend">
+    <div class="legend-title">Project types</div>
+    <div class="legend-row"><span class="legend-dot" style="background:#c0392b;"></span> Erosion</div>
+    <div class="legend-row"><span class="legend-dot" style="background:#8e44ad;"></span> Bacteriological</div>
+    <div class="legend-row"><span class="legend-dot" style="background:#d35400;"></span> Heavy metals</div>
+    <div class="legend-row"><span class="legend-dot" style="background:#e67e22;"></span> Radiological</div>
+    <div class="legend-row"><span class="legend-dot" style="background:#1a7a4a;"></span> Habitat restoration</div>
+    <hr class="legend-divider">
+    <div class="legend-title">Status</div>
+    <div class="legend-row"><span style="font-size:13px;">●</span> Complete</div>
+    <div class="legend-row"><span style="font-size:11px; border:2px dashed #555; border-radius:50%; display:inline-block; width:13px; height:13px; line-height:13px; text-align:center;"></span> Ongoing</div>
+    <div class="legend-row"><span style="font-size:11px; border:2px dotted #555; border-radius:50%; display:inline-block; width:13px; height:13px; line-height:13px;"></span> Planned</div>
+    <hr class="legend-divider">
+    <div class="legend-title">Priority areas</div>
+    <div class="legend-row"><span class="legend-swatch" style="background:#e74c3c;"></span> High priority</div>
+    <div class="legend-row"><span class="legend-swatch" style="background:#f39c12;"></span> Medium priority</div>
+  </div>
+
+  <!-- Detail panel -->
+  <div class="detail-panel" id="detail-panel">
+    <div class="detail-header">
+      <button class="detail-close" onclick="closeDetail()" aria-label="Close">×</button>
+      <div class="detail-type-pill" id="detail-type-pill"></div>
+      <div class="detail-title" id="detail-title"></div>
+    </div>
+    <div class="detail-body" id="detail-body"></div>
+  </div>
+
+</div>
+
+<script>
+const TYPE_COLORS = {
+  erosion:        '#c0392b',
+  bacteriological:'#8e44ad',
+  heavy_metals:   '#d35400',
+  radiological:   '#e67e22',
+  habitat:        '#1a7a4a'
+};
+const TYPE_LABELS = {
+  erosion:        'Erosion',
+  bacteriological:'Bacteriological',
+  heavy_metals:   'Heavy Metals',
+  radiological:   'Radiological',
+  habitat:        'Habitat Restoration'
+};
+const POLY_COLORS = {
+  erosion:        '#e74c3c',
+  bacteriological:'#9b59b6',
+  heavy_metals:   '#e67e22',
+  radiological:   '#e67e22',
+  habitat:        '#27ae60'
+};
+const STATUS_LABELS = { complete:'Complete', ongoing:'Ongoing', planned:'Planned' };
+
+let allProjects = [];
+let currentFilter = 'all';
+let activeProjectId = null;
+let pointLayers = {};
+let polyLayers  = {};
+let layerVisible = {};
+let map;
+
+function formatCurrency(n) {
+  return n ? '$' + n.toLocaleString() : '—';
+}
+
+function getMarkerIcon(type, status) {
+  const color = TYPE_COLORS[type] || '#607d8b';
+  const isDashed = status === 'ongoing';
+  const isDotted = status === 'planned';
+  const borderStyle = isDashed ? `border: 3px dashed ${color};` :
+                      isDotted ? `border: 3px dotted ${color};` :
+                                 `border: 3px solid ${color};`;
+  const bg = status === 'complete' ? color : 'white';
+  const inner = status === 'complete' ? '' : `<div style="width:8px;height:8px;border-radius:50%;background:${color};margin:auto;"></div>`;
+  const html = `<div style="width:20px;height:20px;border-radius:50%;${borderStyle}background:${bg};display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,0.3);">${inner}</div>`;
+  return L.divIcon({ html, className: '', iconSize: [20,20], iconAnchor:[10,10], popupAnchor:[0,-12] });
+}
+
+function buildPopupHtml(p) {
+  const color = TYPE_COLORS[p.type] || '#607d8b';
+  const label = TYPE_LABELS[p.type] || p.type;
+  const shortDesc = p.description.length > 120 ? p.description.slice(0,117)+'...' : p.description;
+  return `<div class="map-popup">
+    <div class="map-popup-type" style="color:${color};">${label}</div>
+    <div class="map-popup-title">${p.name}</div>
+    <div class="map-popup-desc">${shortDesc}</div>
+    <button class="map-popup-btn" onclick="openDetail('${p.id}')">View full details →</button>
+  </div>`;
+}
+
+function openDetail(id) {
+  const p = allProjects.find(x => x.id === id);
+  if (!p) return;
+  activeProjectId = id;
+  const color = TYPE_COLORS[p.type] || '#607d8b';
+  const label = TYPE_LABELS[p.type] || p.type;
+
+  document.getElementById('detail-type-pill').textContent = label;
+  document.getElementById('detail-type-pill').style.cssText = `background:${color}22; color:${color}; display:inline-block; font-size:10px; font-weight:700; padding:3px 8px; border-radius:4px; letter-spacing:.05em; text-transform:uppercase; margin-bottom:.5rem;`;
+  document.getElementById('detail-title').textContent = p.name;
+
+  const partners = Array.isArray(p.partners) ? p.partners.join(', ') : (p.partners || '—');
+
+  document.getElementById('detail-body').innerHTML = `
+    <div class="detail-stat-row">
+      <div class="detail-stat">
+        <div class="detail-stat-label">Status</div>
+        <div class="detail-stat-value">${STATUS_LABELS[p.status] || p.status}</div>
+      </div>
+      <div class="detail-stat">
+        <div class="detail-stat-label">Year</div>
+        <div class="detail-stat-value">${p.year || '—'}</div>
+      </div>
+      <div class="detail-stat">
+        <div class="detail-stat-label">Total cost</div>
+        <div class="detail-stat-value">${formatCurrency(p.cost)}</div>
+      </div>
+      <div class="detail-stat">
+        <div class="detail-stat-label">Funding</div>
+        <div class="detail-stat-value" style="font-size:11px;">${p.funding || '—'}</div>
+      </div>
+    </div>
+    <div class="detail-field">
+      <div class="detail-field-label">Description</div>
+      <div class="detail-field-value">${p.description}</div>
+    </div>
+    <div class="detail-field">
+      <div class="detail-field-label">Partners</div>
+      <div class="detail-field-value">${partners}</div>
+    </div>
+    ${p.contact ? `<div class="detail-field">
+      <div class="detail-field-label">Contact</div>
+      <div class="detail-field-value">${p.contact}</div>
+    </div>` : ''}
+    <div class="detail-field">
+      <div class="detail-field-label">Coordinates</div>
+      <div class="detail-field-value" style="font-family:monospace; font-size:12px;">${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}</div>
+    </div>
+  `;
+
+  document.getElementById('detail-panel').classList.add('open');
+
+  // Highlight list item
+  document.querySelectorAll('.project-item').forEach(el => el.classList.remove('active'));
+  const listEl = document.querySelector(`[data-id="${id}"]`);
+  if (listEl) listEl.classList.add('active');
+
+  // Pan map
+  map.panTo([p.lat, p.lng]);
+}
+
+function closeDetail() {
+  activeProjectId = null;
+  document.getElementById('detail-panel').classList.remove('open');
+  document.querySelectorAll('.project-item').forEach(el => el.classList.remove('active'));
+}
+
+function renderList(projects) {
+  const el = document.getElementById('project-list');
+  if (!projects.length) {
+    el.innerHTML = '<div class="empty-state">No projects match the current filter.</div>';
+    return;
+  }
+  el.innerHTML = projects.map(p => {
+    const color = TYPE_COLORS[p.type] || '#607d8b';
+    const label = TYPE_LABELS[p.type] || p.type;
+    return `<div class="project-item" data-id="${p.id}" onclick="openDetail('${p.id}')">
+      <div class="project-item-name">${p.name}</div>
+      <div class="project-item-meta">
+        <span class="type-pill" style="background:${color}22; color:${color};">${label}</span>
+        <span class="status-pill">${STATUS_LABELS[p.status] || p.status}</span>
+        <span class="year-label">${p.year}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function updateStats(projects) {
+  document.getElementById('stat-total').textContent = projects.length;
+  document.getElementById('stat-complete').textContent = projects.filter(p=>p.status==='complete').length;
+  document.getElementById('stat-ongoing').textContent = projects.filter(p=>p.status==='ongoing').length;
+}
+
+function getFilteredProjects() {
+  if (currentFilter === 'all') return allProjects;
+  return allProjects.filter(p => p.status === currentFilter);
+}
+
+function setFilter(f) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-chip').forEach(el => {
+    el.classList.toggle('active', el.dataset.filter === f);
+  });
+  const filtered = getFilteredProjects();
+  renderList(filtered);
+  updateStats(filtered);
+
+  // Show/hide markers based on filter
+  allProjects.forEach(p => {
+    const marker = pointLayers[p.id];
+    if (!marker) return;
+    const show = (f === 'all' || p.status === f) && layerVisible['pts_' + p.type] !== false;
+    if (show) map.addLayer(marker);
+    else map.removeLayer(marker);
+  });
+}
+
+function toggleLayer(kind, type, visible) {
+  const key = kind + '_' + type;
+  layerVisible[key] = visible;
+
+  if (kind === 'pts') {
+    allProjects.filter(p => p.type === type).forEach(p => {
+      const marker = pointLayers[p.id];
+      if (!marker) return;
+      const filterOk = currentFilter === 'all' || p.status === currentFilter;
+      if (visible && filterOk) map.addLayer(marker);
+      else map.removeLayer(marker);
+    });
+  } else {
+    const layers = polyLayers[type] || [];
+    layers.forEach(layer => {
+      if (visible) map.addLayer(layer);
+      else map.removeLayer(layer);
+    });
+  }
+}
+
+function initMap() {
+  map = L.map('map', { zoomControl: true }).setView([37.35, -109.55], 9);
+
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    attribution: '© OpenStreetMap contributors © CARTO',
+    maxZoom: 18
+  }).addTo(map);
+
+  L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', {
+    attribution: 'USGS Topo',
+    maxZoom: 16,
+    opacity: 0
+  });
+
+  // Load data
+  Promise.all([
+    fetch('data/projects.json').then(r=>r.json()),
+    fetch('data/priority-areas.json').then(r=>r.json())
+  ]).then(([projects, priorityGeoJSON]) => {
+    allProjects = projects;
+
+    // Add priority area polygons
+    priorityGeoJSON.features.forEach(feature => {
+      const props = feature.properties;
+      const color = POLY_COLORS[props.type] || '#607d8b';
+      const fillOpacity = props.priority === 'high' ? 0.18 : 0.10;
+      const dashArray = props.priority === 'high' ? null : '6,4';
+
+      const layer = L.geoJSON(feature, {
+        style: {
+          color: color,
+          weight: 1.5,
+          fillColor: color,
+          fillOpacity: fillOpacity,
+          dashArray: dashArray
+        }
+      }).bindPopup(`
+        <div class="map-popup">
+          <div class="map-popup-type" style="color:${color};">${TYPE_LABELS[props.type] || props.type} Priority Area</div>
+          <div class="map-popup-title">${props.name}</div>
+          <div class="map-popup-desc">${props.description}</div>
+          <div style="font-size:11px; margin-top:6px; font-weight:600; color:${props.priority==='high'?'#c0392b':'#d35400'}; text-transform:uppercase; letter-spacing:.04em;">
+            ${props.priority === 'high' ? '▲ High priority' : '◆ Medium priority'}
+          </div>
+        </div>
+      `).addTo(map);
+
+      if (!polyLayers[props.type]) polyLayers[props.type] = [];
+      polyLayers[props.type].push(layer);
+      layerVisible['poly_' + props.type] = true;
+    });
+
+    // Add project markers
+    projects.forEach(p => {
+      const marker = L.marker([p.lat, p.lng], { icon: getMarkerIcon(p.type, p.status) })
+        .bindPopup(buildPopupHtml(p), { maxWidth: 300 })
+        .addTo(map);
+      pointLayers[p.id] = marker;
+      layerVisible['pts_' + p.type] = true;
+    });
+
+    renderList(projects);
+    updateStats(projects);
+  }).catch(err => {
+    console.error('Failed to load data:', err);
+    document.getElementById('project-list').innerHTML = '<div class="empty-state">⚠ Could not load project data. Make sure you are running this from a web server (not file://).</div>';
+  });
+}
+
+initMap();
+</script>
+</body>
+</html>

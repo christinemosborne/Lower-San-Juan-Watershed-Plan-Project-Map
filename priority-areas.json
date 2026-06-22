@@ -1,0 +1,133 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "type": "erosion",
+        "name": "Upper Recapture Watershed Erosion Priority Zone",
+        "description": "Highly erodible soils with cryptobiotic crust disturbance and historic overgrazing. High suspended sediment loads documented in wet season monitoring.",
+        "priority": "high"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-109.52, 37.65], [-109.38, 37.65], [-109.38, 37.55],
+          [-109.52, 37.55], [-109.52, 37.65]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "type": "erosion",
+        "name": "Butler Wash Headwaters Erosion Area",
+        "description": "Active gully erosion network in sandy alluvial soils. Estimated sediment yield 2–4x background rates.",
+        "priority": "medium"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-109.90, 37.38], [-109.75, 37.38], [-109.75, 37.27],
+          [-109.90, 37.27], [-109.90, 37.38]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "type": "bacteriological",
+        "name": "Montezuma Creek Grazing Impairment Zone",
+        "description": "303(d) listed for E. coli. Extensive livestock access to riparian corridor. TMDL established 2019.",
+        "priority": "high"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-109.42, 37.22], [-109.28, 37.22], [-109.28, 37.12],
+          [-109.42, 37.12], [-109.42, 37.22]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "type": "bacteriological",
+        "name": "Westwater Creek Bacteria Priority Area",
+        "description": "Mixed urban/agricultural E. coli sources. Downstream of Blanding municipal discharge. Monitoring flagged for elevated counts May–September.",
+        "priority": "medium"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-109.51, 37.65], [-109.42, 37.65], [-109.42, 37.57],
+          [-109.51, 37.57], [-109.51, 37.65]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "type": "heavy_metals",
+        "name": "Animas River Mine Drainage Influence Zone",
+        "description": "Elevated Cu, Zn, Pb detected in water column and sediments. Multiple historic mine portals with acid drainage. Active EPA assessment ongoing.",
+        "priority": "high"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-108.08, 37.22], [-107.90, 37.22], [-107.90, 37.08],
+          [-108.08, 37.08], [-108.08, 37.22]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "type": "radiological",
+        "name": "White Canyon Uranium Influence Area",
+        "description": "Historic uranium ore processing sites. Groundwater plume documented with elevated Ra-226 and uranium. Surface water sampling shows seasonal loading during runoff events.",
+        "priority": "high"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-110.22, 37.58], [-110.05, 37.58], [-110.05, 37.47],
+          [-110.22, 37.47], [-110.22, 37.58]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "type": "habitat",
+        "name": "San Juan River Riparian Corridor — High Priority",
+        "description": "Critical habitat for 4 federally listed fish species. Tamarisk infestation covers ~60% of riparian corridor. High restoration ROI per reach mile.",
+        "priority": "high"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-109.65, 37.32], [-109.45, 37.32], [-109.45, 37.24],
+          [-109.65, 37.24], [-109.65, 37.32]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "type": "habitat",
+        "name": "Cottonwood Wash Connectivity Zone",
+        "description": "Seasonal tributary with native fish refugia potential. Currently fragmented by two low-head diversions. Restoration of floodplain and woody debris would support spawning habitat.",
+        "priority": "medium"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-110.14, 37.46], [-109.98, 37.46], [-109.98, 37.37],
+          [-110.14, 37.37], [-110.14, 37.46]
+        ]]
+      }
+    }
+  ]
+}
